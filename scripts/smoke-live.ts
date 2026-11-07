@@ -35,7 +35,7 @@ const context = await chromium.launchPersistentContext(userDataDir, {
   channel: "chromium",
   headless: true,
   reducedMotion: "reduce",
-  viewport: { width: 1600, height: 1000 },
+  viewport: { width: 1280, height: 800 },
   args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
 });
 await context.addCookies([

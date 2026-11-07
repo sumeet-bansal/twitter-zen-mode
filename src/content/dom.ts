@@ -6,7 +6,7 @@
 export const Selectors = {
   homeTab: '[data-testid="primaryColumn"] [data-testid="ScrollSnap-List"] > div > [role="tab"]',
   sidebarSearchInput: '[data-testid="sidebarColumn"] form[role="search"] input',
-  sidebarSearchForm: '[data-testid="sidebarColumn"] form[role="search"]',
+  videoPlayer: '[data-testid="videoPlayer"]',
 } as const;
 
 /** Attributes on <html> that static/content.css keys off. */

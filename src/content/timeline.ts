@@ -6,10 +6,15 @@ import { hasRootFlag, RootAttribute, Selectors } from "./dom";
  * position rather than label keeps this working in every UI language. From a pinned tab, the
  * flip goes to Following.
  *
- * Returns false off the home timeline; other pages (profiles, search) reuse the same tab strip.
+ * Returns false, leaving the key to X, off the home timeline (profiles and search reuse the
+ * same tab strip) and while a video has focus or is fullscreen, where X binds `f` to
+ * fullscreen.
  */
 export function flipTimeline(): boolean {
   if (!hasRootFlag(RootAttribute.home)) return false;
+  if (document.fullscreenElement || document.activeElement?.closest(Selectors.videoPlayer)) {
+    return false;
+  }
   const [forYou, following] = document.querySelectorAll<HTMLElement>(Selectors.homeTab);
   if (!forYou || !following) return false;
   const followingSelected = following.getAttribute("aria-selected") === "true";

@@ -147,6 +147,14 @@ describe("shortcuts", () => {
     expect(await selectedTab(page)).toBe("Posts");
     expect(await pageKeys(page)).toEqual(["f"]);
   });
+
+  test("f is left to X's video fullscreen while a video player has focus", async () => {
+    page = await harness.open("/home");
+    await page.focus("#video");
+    await page.keyboard.press("f");
+    expect(await selectedTab(page)).toBe("For you");
+    expect(await pageKeys(page)).toEqual(["f"]);
+  });
 });
 
 describe("search peek", () => {
