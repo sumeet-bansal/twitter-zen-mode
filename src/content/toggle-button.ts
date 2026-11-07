@@ -1,4 +1,4 @@
-import { toggleZen } from "../state";
+import type { ZenControl } from "./zen-control";
 
 const BUTTON_ID = "xzen-toggle";
 
@@ -18,15 +18,13 @@ export interface ToggleButton {
   render(zen: boolean): void;
 }
 
-export function mountToggleButton(): ToggleButton {
+export function mountToggleButton(control: ZenControl): ToggleButton {
   const button = document.createElement("button");
   button.id = BUTTON_ID;
   button.type = "button";
   button.setAttribute("aria-label", "Zen mode (z)");
   button.innerHTML = TREE_SVG;
-  button.addEventListener("click", () => {
-    void toggleZen();
-  });
+  button.addEventListener("click", () => control.toggle());
   document.body.append(button);
 
   return {

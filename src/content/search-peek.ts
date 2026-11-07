@@ -40,5 +40,12 @@ export function peekSearch(): boolean {
     { signal: peek.signal },
   );
   input.focus();
+  // A mounted input can still refuse focus (disabled, or under a hidden ancestor of X's own).
+  // Then undo the peek and hand `/` back to X rather than leave a peek nothing can close.
+  if (document.activeElement !== input) {
+    setRootFlag(RootAttribute.searchPeek, false);
+    peek.abort();
+    return false;
+  }
   return true;
 }

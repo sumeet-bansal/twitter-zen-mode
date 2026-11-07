@@ -110,6 +110,16 @@ describe("shortcuts", () => {
     expect(await pageKeys(page)).toEqual([]);
   });
 
+  test("a quick double z lands back where it started, in the page and in storage", async () => {
+    page = await harness.open("/home");
+    await page.keyboard.press("z");
+    await page.keyboard.press("z");
+    expect(await isZen(page)).toBe(true);
+    await page.reload();
+    await page.waitForSelector("#xzen-toggle");
+    expect(await isZen(page)).toBe(true);
+  });
+
   test("are ignored while typing in a post", async () => {
     page = await harness.open("/home");
     await page.click('[data-testid="tweetTextarea_0"]');
@@ -183,6 +193,21 @@ describe("search peek", () => {
     expect(await isShown(page, 'form[role="search"]')).toBe(true);
     await page.click('[data-testid="tweetTextarea_0"]');
     expect(await isShown(page, 'form[role="search"]')).toBe(false);
+  });
+
+  test("/ is left to X when the search input can't take focus", async () => {
+    page = await harness.open("/home");
+    await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>(
+        '[data-testid="SearchBox_Search_Input"]',
+      );
+      if (input) input.disabled = true;
+    });
+    await page.keyboard.press("/");
+    expect(
+      await page.evaluate(() => document.documentElement.hasAttribute("data-xzen-search-peek")),
+    ).toBe(false);
+    expect(await pageKeys(page)).toEqual(["/"]);
   });
 
   test("/ outside zen is left to X", async () => {

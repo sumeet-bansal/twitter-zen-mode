@@ -1,5 +1,5 @@
 import { assertNever } from "../assert-never";
-import { toggleZen } from "../state";
+import type { ZenControl } from "./zen-control";
 import { peekSearch } from "./search-peek";
 import { flipTimeline } from "./timeline";
 
@@ -20,16 +20,16 @@ export const Keymap: Readonly<Record<string, Shortcut>> = {
 };
 
 /** Runs a shortcut; returns whether it handled the key (and so X must not also see it). */
-function run(shortcut: Shortcut, zen: boolean): boolean {
+function run(shortcut: Shortcut, zen: ZenControl): boolean {
   switch (shortcut) {
     case Shortcut.ToggleZen:
-      void toggleZen();
+      zen.toggle();
       return true;
     case Shortcut.FlipTimeline:
       return flipTimeline();
     case Shortcut.Search:
       // Outside zen the sidebar is visible and X's own `/` works.
-      return zen && peekSearch();
+      return zen.isOn() && peekSearch();
     default:
       return assertNever(shortcut);
   }
@@ -46,7 +46,7 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
-export function bindShortcuts(isZen: () => boolean): void {
+export function bindShortcuts(zen: ZenControl): void {
   window.addEventListener(
     "keydown",
     (event) => {
@@ -54,7 +54,7 @@ export function bindShortcuts(isZen: () => boolean): void {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (isTyping(event.target)) return;
       const shortcut = Keymap[event.key];
-      if (shortcut === undefined || !run(shortcut, isZen())) return;
+      if (shortcut === undefined || !run(shortcut, zen)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     },
