@@ -1,0 +1,136 @@
+/*
+ * Zen mode hides everything but the timeline. Each rule is keyed off an attribute the content
+ * script sets on <html> (src/content/dom.ts), so turning zen off restores X exactly.
+ *
+ * Hidden chrome uses visibility, not only opacity: hidden controls must not take focus, tab
+ * stops, or clicks. Visibility also lets the sidebar search opt back in during a search peek.
+ * The visibility transition is delayed on hide so the opacity fade finishes first.
+ */
+
+header[role="banner"],
+[data-testid="sidebarColumn"],
+[data-testid="GrokDrawer"],
+[data-testid="chat-drawer-root"] {
+  transition:
+    opacity 180ms ease,
+    visibility 0s linear 0s;
+}
+
+html[data-xzen] header[role="banner"],
+html[data-xzen] [data-testid="sidebarColumn"],
+html[data-xzen] [data-testid="GrokDrawer"],
+html[data-xzen] [data-testid="chat-drawer-root"] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms ease,
+    visibility 0s linear 180ms;
+}
+
+/* Search peek: only the sidebar's search form (and its typeahead) comes back. */
+html[data-xzen][data-xzen-search-peek] [data-testid="sidebarColumn"] {
+  opacity: 1;
+}
+
+html[data-xzen][data-xzen-search-peek] [data-testid="sidebarColumn"] form[role="search"] {
+  visibility: visible;
+}
+
+/*
+ * Home timeline: keep the first two tabs (For you, Following) and drop pinned lists and
+ * communities after them, plus the Manage timelines (+) button beside the tab strip.
+ * display:none (not visibility) so the two remaining tabs widen to fill the strip.
+ */
+html[data-xzen][data-xzen-home]
+  [data-testid="primaryColumn"]
+  [data-testid="ScrollSnap-List"]
+  > div:nth-child(n + 3),
+html[data-xzen][data-xzen-home]
+  [data-testid="primaryColumn"]
+  div:has(> div > nav [data-testid="ScrollSnap-List"])
+  > div:not(:has(nav)) {
+  display: none;
+}
+
+/* The tree toggle. X sets data-theme on <html>: light, dim, or dark. */
+#xzen-toggle {
+  position: fixed;
+  left: 10px;
+  bottom: 18px;
+  z-index: 2147483647;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f1419;
+  cursor: pointer;
+}
+
+html:is([data-theme="dark"], [data-theme="dim"]) #xzen-toggle {
+  color: #e7e9ea;
+}
+
+#xzen-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+#xzen-toggle svg {
+  width: 56px;
+  height: 56px;
+}
+
+#xzen-toggle path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#xzen-toggle .xzen-trunk {
+  stroke-width: 1.9;
+}
+
+#xzen-toggle .xzen-branch {
+  stroke-width: 1.55;
+}
+
+#xzen-toggle .xzen-leaf {
+  stroke-width: 1.35;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset 260ms ease;
+}
+
+#xzen-toggle[aria-pressed="true"] .xzen-leaf {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #xzen-toggle .xzen-leaf,
+  header[role="banner"],
+  [data-testid="sidebarColumn"],
+  [data-testid="GrokDrawer"],
+  [data-testid="chat-drawer-root"] {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  #xzen-toggle {
+    left: 6px;
+    bottom: 14px;
+    width: 64px;
+    height: 64px;
+  }
+
+  #xzen-toggle svg {
+    width: 48px;
+    height: 48px;
+  }
+}

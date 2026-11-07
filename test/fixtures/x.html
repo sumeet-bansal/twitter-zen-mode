@@ -1,0 +1,99 @@
+<!doctype html>
+<!--
+  A stand-in for x.com, reduced to the structure the extension hooks into. The shape mirrors
+  the live x.com/home DOM captured on 2026-11-06 (data-testids, the tab strip nesting, the
+  Manage timelines button's position beside the tab nav). `bun run smoke:live` checks the
+  real site against the same expectations.
+-->
+<html lang="en" dir="ltr" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>X</title>
+  </head>
+  <body>
+    <div id="react-root">
+      <header role="banner">
+        <nav aria-label="Primary"><a href="/home">Home</a></nav>
+        <a data-testid="SideNav_NewTweet_Button" href="/compose/post">Post</a>
+      </header>
+      <main role="main">
+        <div data-testid="primaryColumn">
+          <div id="tabs-header">
+            <div>
+              <nav role="navigation" aria-live="polite">
+                <div>
+                  <div data-testid="ScrollSnap-prevButtonWrapper"></div>
+                  <div data-testid="ScrollSnap-SwipeableList">
+                    <div role="tablist" data-testid="ScrollSnap-List" id="tablist"></div>
+                  </div>
+                  <div data-testid="ScrollSnap-nextButtonWrapper"></div>
+                </div>
+              </nav>
+            </div>
+            <div id="manage-timelines">
+              <button type="button" aria-label="Manage timelines">+</button>
+            </div>
+          </div>
+          <div
+            data-testid="tweetTextarea_0"
+            role="textbox"
+            contenteditable="true"
+            aria-label="Post text"
+          ></div>
+          <a id="to-profile" href="/someone">Profile</a>
+          <a id="to-home" href="/home">Home</a>
+        </div>
+        <div data-testid="sidebarColumn">
+          <form role="search">
+            <input data-testid="SearchBox_Search_Input" placeholder="Search" />
+            <div id="typeahead">Try searching for people, lists, or keywords</div>
+          </form>
+          <section id="trends">What's happening</section>
+        </div>
+      </main>
+      <div data-testid="GrokDrawer"><button type="button">Grok</button></div>
+      <div data-testid="chat-drawer-root"><button type="button">Chat</button></div>
+    </div>
+    <script>
+      // Page-world behavior of X that the extension depends on: tabs select on click, and
+      // in-app links navigate with history.pushState.
+      const tabSets = {
+        home: ["For you", "Following", "NFL", "NBA"],
+        profile: ["Posts", "Replies", "Highlights", "Articles", "Media"],
+      };
+      function renderTabs() {
+        const labels = location.pathname === "/home" ? tabSets.home : tabSets.profile;
+        const tablist = document.getElementById("tablist");
+        tablist.replaceChildren(
+          ...labels.map((label, index) => {
+            const presentation = document.createElement("div");
+            presentation.setAttribute("role", "presentation");
+            const tab = document.createElement("div");
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("tabindex", "0");
+            tab.setAttribute("aria-selected", String(index === 0));
+            tab.textContent = label;
+            tab.addEventListener("click", () => {
+              for (const other of tablist.querySelectorAll('[role="tab"]')) {
+                other.setAttribute("aria-selected", String(other === tab));
+              }
+            });
+            presentation.append(tab);
+            return presentation;
+          }),
+        );
+      }
+      for (const link of document.querySelectorAll("#to-profile, #to-home")) {
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          history.pushState({}, "", link.getAttribute("href"));
+          renderTabs();
+        });
+      }
+      // Records keys that reach the page, to check what the extension swallows.
+      window.pageKeys = [];
+      document.addEventListener("keydown", (event) => window.pageKeys.push(event.key));
+      renderTabs();
+    </script>
+  </body>
+</html>
