@@ -45,8 +45,10 @@ whenever the browser is meant.
 
 ## Rules
 
-- The slug and version live in `package.json`, the display name in `src/manifest.ts`. The slug is part
-  of the Firefox add-on id, so changing it makes the Zen browser treat the extension as a new one.
+- Users see the display name, "Zen Mode for Twitter", which lives in `src/manifest.ts`. The slug,
+  `twitter-zen-mode`, lives in `package.json` with the version and names the repository, the build
+  output and the Firefox add-on id, so changing it makes the Zen browser treat the extension as a new
+  one.
 - Chrome reads the manifest's `background.service_worker` and Firefox reads `background.scripts`. Both
   stop the background script when it is idle, so register its listeners synchronously and keep no
   state in memory.

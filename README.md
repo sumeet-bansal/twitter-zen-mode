@@ -1,4 +1,4 @@
-# Twitter Zen Mode
+# Zen Mode for Twitter
 
 <p align="center"><img src="./assets/tree-icon.svg" alt="Tree icon" width="120" /></p>
 
@@ -72,4 +72,4 @@ The concept, the tree and the toolbar icons come from
 has no license, so publishing the artwork in a store needs its author's permission or replacement
 artwork.
 
-Twitter Zen Mode is not affiliated with, endorsed by, or sponsored by X Corp.
+Zen Mode for Twitter is not affiliated with, endorsed by, or sponsored by X Corp.

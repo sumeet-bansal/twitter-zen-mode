@@ -28,7 +28,7 @@ interface Manifest extends Omit<chrome.runtime.ManifestV3, "background"> {
 export function buildManifest(slug: string, version: string): Manifest {
   return {
     manifest_version: 3,
-    name: "Twitter Zen Mode",
+    name: "Zen Mode for Twitter",
     version,
     description:
       "Zen mode for X: hide the sidebars, pinned tabs, and floating buttons, and switch timelines from the keyboard.",
