@@ -2,7 +2,7 @@
 
 <p align="center"><img src="./assets/tree-icon.svg" alt="Tree icon" width="120" /></p>
 
-A Chrome extension that strips x.com down to the timeline. With zen mode on:
+An extension for Chrome and the Zen browser that strips x.com down to the timeline. With zen mode on:
 
 - The left nav and right sidebar are hidden.
 - The home timeline keeps For you and Following, and hides pinned lists and communities (NFL,
@@ -35,8 +35,11 @@ bun run build
 Then:
 
 1. Open `chrome://extensions` and turn on Developer mode.
-2. Click Load unpacked and choose `dist/`.
+2. Click Load unpacked and choose `dist/twitter-zen-mode/`.
 3. After a rebuild, click the reload icon on the extension's card.
+
+In the Zen browser, set `xpinstall.signatures.required` to `false` in `about:config`, then choose
+Install Add-on From File in `about:addons` and pick `dist/twitter-zen-mode.xpi`.
 
 ## Develop
 

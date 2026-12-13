@@ -1,5 +1,5 @@
 /**
- * Live smoke test: loads dist/ into Chromium, signs in to x.com with your Chrome profile's
+ * Live smoke test: loads the built extension into Chromium, signs in to x.com with your Chrome profile's
  * session cookies (auth_token and ct0 only, read through the macOS keychain, never printed),
  * and checks the extension's selectors and shortcuts against the real site. Read-only: it
  * presses shortcuts and switches tabs, nothing that posts or follows.
@@ -14,7 +14,7 @@ import { getCookies } from "@steipete/sweet-cookie";
 import { chromium, type Page } from "playwright-core";
 
 const root = join(import.meta.dir, "..");
-const dist = join(root, "dist");
+const dist = join(root, "dist/twitter-zen-mode");
 const shots = join(root, "artifacts/smoke");
 mkdirSync(shots, { recursive: true });
 

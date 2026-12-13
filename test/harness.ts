@@ -5,7 +5,7 @@ import { chromium, type BrowserContext, type Page, type Worker } from "playwrigh
 import * as z from "zod/mini";
 
 const root = join(import.meta.dir, "..");
-export const distDir = join(root, "dist");
+const distDir = join(root, "dist/twitter-zen-mode");
 const fixture = Bun.file(join(import.meta.dir, "fixtures/x.html"));
 
 export interface Harness {
