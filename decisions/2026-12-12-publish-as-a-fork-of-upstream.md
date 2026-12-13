@@ -25,5 +25,6 @@ artwork and lists what differs.
 
 - What remains of upstream is the tree's drawing, the styles that size and place it, and the toolbar
   icons. Its later code changes cannot be merged as they are.
-- Upstream has no license, so this repository adds none. Publishing the artwork in a store needs the
-  author's permission or replacement artwork.
+- The tree and toolbar icons are by nthpaul, used with the author's permission, which covers
+  publishing them in a store.
+- Upstream has no license, so this repository adds none.

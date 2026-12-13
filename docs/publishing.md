@@ -1,12 +1,10 @@
 # Publishing to the Chrome Web Store
 
-Before a first submission, settle two things:
+The tree and toolbar icons are by nthpaul, used with the author's permission.
 
-- **Artwork.** The tree and toolbar icons come from upstream, which has no license. Publishing them
-  needs the author's permission or replacement artwork.
-- **Name.** The store rejects names and icons that imply endorsement by another company, and the
-  "for X" form is the safer one. Put this line in the description: "Not affiliated with, endorsed by,
-  or sponsored by X Corp."
+The store rejects listings that imply endorsement by another company. Keep the "for Twitter" form of
+the name, keep X's and Twitter's logos out of every image, and end the description with the line that
+says the extension is not affiliated with X Corp.
 
 ## One-time setup
 

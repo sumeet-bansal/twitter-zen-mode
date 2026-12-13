@@ -67,9 +67,8 @@ One build produces identical files for both browsers.
 
 ## Credits
 
-The concept, the tree and the toolbar icons come from
-[nthpaul/hide-x-sidebars-toggle](https://github.com/nthpaul/hide-x-sidebars-toggle). That repository
-has no license, so publishing the artwork in a store needs its author's permission or replacement
-artwork.
+The concept comes from
+[nthpaul/hide-x-sidebars-toggle](https://github.com/nthpaul/hide-x-sidebars-toggle). The tree and the
+toolbar icons are by [nthpaul](https://github.com/nthpaul), used with the author's permission.
 
 Zen Mode for Twitter is not affiliated with, endorsed by, or sponsored by X Corp.

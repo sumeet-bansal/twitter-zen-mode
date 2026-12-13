@@ -54,8 +54,9 @@ whenever the browser is meant.
   state in memory.
 - Before using a newer web API, check it against `minimum_chrome_version` and `strict_min_version` in
   `src/manifest.ts`, and raise them when it needs a later browser.
-- Adding a permission or a license is the operator's decision. The tree and toolbar icons are
-  upstream's artwork, which has no license; keep the credit in `README.md`.
+- Adding a permission or a license is the operator's decision; neither this repository nor upstream
+  has a license. The tree and toolbar icons are by nthpaul, used with the author's permission: keep
+  the credit in `README.md`, and leave the drawing in `assets/tree-icon.svg` unchanged.
 - Commit nothing private: the repository is public.
 
 ## Test browsers
