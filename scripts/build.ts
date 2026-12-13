@@ -7,6 +7,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { unzipSync, zipSync } from "fflate";
 import * as z from "zod/mini";
 import { buildManifest } from "../src/manifest";
+import { renderIcons } from "./icons";
 
 type Files = Record<string, Uint8Array>;
 
@@ -57,6 +58,7 @@ const files: Files = {
   ),
   ...Object.fromEntries(scripts),
   ...readFolder(join(root, "static")),
+  ...renderIcons(),
 };
 
 rmSync(dist, { recursive: true, force: true });

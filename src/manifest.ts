@@ -6,7 +6,7 @@
  * Permissions are the minimum the product needs: `storage` for the zen flag. Content scripts
  * declared here need no host permission, and the toolbar click needs none either.
  */
-const icons = {
+export const icons = {
   "16": "icons/icon16.png",
   "32": "icons/icon32.png",
   "48": "icons/icon48.png",

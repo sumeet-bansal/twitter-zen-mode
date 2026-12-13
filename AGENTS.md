@@ -56,7 +56,8 @@ whenever the browser is meant.
   `src/manifest.ts`, and raise them when it needs a later browser.
 - Adding a permission or a license is the operator's decision; neither this repository nor upstream
   has a license. The tree and toolbar icons are by nthpaul, used with the author's permission: keep
-  the credit in `README.md`, and leave the drawing in `assets/tree-icon.svg` unchanged.
+  the credit in `README.md`, and leave the drawing in `assets/tree-icon.svg` unchanged. The build
+  renders every icon size from that file (`scripts/icons.ts`); never add an exported PNG.
 - Commit nothing private: the repository is public.
 
 ## Test browsers

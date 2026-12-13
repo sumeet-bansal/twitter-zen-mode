@@ -19,6 +19,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@steipete/sweet-cookie": "0.1.0",
     "@types/bun": "^1.4.3",
     "@types/chrome": "^0.3.7",
