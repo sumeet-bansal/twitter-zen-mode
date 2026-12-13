@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Chrome extension: zen mode for x.com.",
+  "description": "Chrome and Zen browser extension: zen mode for x.com.",
   "scripts": {
     "build": "bun run scripts/build.ts",
     "package": "bun run scripts/package.ts",
