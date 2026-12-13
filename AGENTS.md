@@ -2,7 +2,7 @@
 
 A public fork of `nthpaul/hide-x-sidebars-toggle`: `origin` is the fork, `upstream` the original.
 Commit to `main` and leave upstream's commits unchanged. Code, tests and docs follow the
-`side-project-guidelines` skill: load it before writing, reviewing or restructuring code here.
+`side-project-guidelines` skill: load it before changing any of them.
 
 "Zen mode" and `zen` in the code name the extension's effect on the page. Write "Zen browser"
 whenever the browser is meant.
@@ -14,8 +14,8 @@ whenever the browser is meant.
 - `bun run check`: types, lint, format, the build and the tests in both browsers.
 - `bun test test/extension.test.ts` (Chromium) or `bun test test/zen-browser.test.ts`: one browser,
   against the files already in `dist/`.
-- `bun run smoke:live`: builds, then checks every selector and shortcut on the real x.com in headless
-  Chromium, without posting or following. Screenshots land in `artifacts/smoke/`. It signs in with
+- `bun run smoke:live`: builds, then checks the hiding and the three shortcuts on the real x.com home
+  page in headless Chromium, without posting or following. Screenshots land in `artifacts/smoke/`. It signs in with
   the X session cookies from the operator's Chrome profile, so run it only when the operator asks.
 - `bun run store:images`: renders the store screenshots, the promo tile and a sheet of every icon size
   into `artifacts/store/`, from the built extension and the invented page in `store/timeline.html`.
@@ -34,15 +34,16 @@ whenever the browser is meant.
 
 ## How it fits together
 
-- One boolean in `chrome.storage.local` is the only saved state (`src/state.ts`). The content script
-  toggles from its in-memory copy, then saves; every other tab follows `storage.onChanged`.
-- The content script only sets attributes on `<html>` (`data-xzen`, `data-xzen-home`,
-  `data-xzen-search-peek`). All hiding is CSS keyed off them in `static/content.css`.
-- Hide with `visibility: hidden`, which also takes controls out of focus and clicks, and lets the
-  search form inside the hidden sidebar show itself again.
-- Every hook into X's markup is in `src/content/dom.ts` or `static/content.css`. After X changes its
-  page, `smoke:live` shows which hook moved. The tests cannot: their page, `test/fixtures/x.html`, is
-  a copy of X's structure.
+- Hide things only with CSS in `static/content.css`, keyed off the `data-xzen*` attributes the content
+  script sets on `<html>`. X redraws its page and would undo styles set on its elements.
+- Hide the sidebars and floating buttons with `visibility: hidden`, which also takes them out of focus
+  and clicks, and lets the search form inside the hidden sidebar show itself again. The pinned tabs use
+  `display: none` instead, so that the two remaining tabs fill the strip.
+- X's markup is matched in `src/content/dom.ts` and `static/content.css`; `src/content/timeline.ts` also
+  relies on For you and Following being the first two tabs. After X changes its page, run `smoke:live`
+  to find what moved. It covers the home page only, not `f` during a video, and an element X has
+  removed still passes its "hidden" check. The other tests cannot show such changes: their page,
+  `test/fixtures/x.html`, is a copy of X's structure.
 - Single-key shortcuts must avoid X's own, which the `?` overlay on x.com lists. `x` blocks an
   account there.
 
