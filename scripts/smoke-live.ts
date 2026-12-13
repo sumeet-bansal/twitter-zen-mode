@@ -30,7 +30,7 @@ const authToken = cookie("auth_token");
 const ct0 = cookie("ct0");
 if (!authToken || !ct0) throw new Error("No x.com session in the Chrome default profile");
 
-const userDataDir = mkdtempSync(join(tmpdir(), "x-zen-smoke-"));
+const userDataDir = mkdtempSync(join(tmpdir(), "twitter-zen-mode-smoke-"));
 const context = await chromium.launchPersistentContext(userDataDir, {
   channel: "chromium",
   headless: true,

@@ -15,7 +15,7 @@ const icons = {
 export function buildManifest(version: string): chrome.runtime.ManifestV3 {
   return {
     manifest_version: 3,
-    name: "X Zen Mode",
+    name: "Twitter Zen Mode",
     version,
     description:
       "Zen mode for X: hide the sidebars, pinned tabs, and floating buttons, and switch timelines from the keyboard.",

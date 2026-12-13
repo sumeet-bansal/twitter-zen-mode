@@ -1,4 +1,4 @@
-# X Zen Mode
+# Twitter Zen Mode
 
 <p align="center"><img src="./assets/tree-icon.svg" alt="Tree icon" width="120" /></p>
 
@@ -45,7 +45,7 @@ Then:
 | `bun run check` | Typecheck, lint, format check, build, and integration tests. |
 | `bun run test` | Builds, then runs the built extension in Chromium against a fixture of X's DOM (`test/fixtures/x.html`). |
 | `bun run smoke:live` | Builds, then checks every selector and shortcut against the real x.com, signed in with your Chrome profile's X session. Read-only. Screenshots (1280x800, store-ready) land in `artifacts/smoke/`. |
-| `bun run package` | Builds the store upload: `artifacts/x-zen-mode-<version>.zip`. |
+| `bun run package` | Builds the store upload: `artifacts/twitter-zen-mode-<version>.zip`. |
 
 How it fits together:
 

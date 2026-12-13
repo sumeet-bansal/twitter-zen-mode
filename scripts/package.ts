@@ -1,6 +1,6 @@
 /**
  * Builds and zips dist/ into the upload the Chrome Web Store takes:
- * artifacts/x-zen-mode-<version>.zip, with manifest.json at the zip root.
+ * artifacts/twitter-zen-mode-<version>.zip, with manifest.json at the zip root.
  */
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";

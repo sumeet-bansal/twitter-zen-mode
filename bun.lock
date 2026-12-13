@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "x-zen-mode",
+      "name": "twitter-zen-mode",
       "dependencies": {
         "zod": "^4.6.6",
       },

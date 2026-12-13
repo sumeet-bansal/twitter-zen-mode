@@ -21,7 +21,7 @@ export interface Harness {
  * the full Chromium build (channel "chromium"), not headless shell.
  */
 export async function launch(): Promise<Harness> {
-  const userDataDir = mkdtempSync(join(tmpdir(), "x-zen-test-"));
+  const userDataDir = mkdtempSync(join(tmpdir(), "twitter-zen-mode-chromium-"));
   const context = await chromium.launchPersistentContext(userDataDir, {
     channel: "chromium",
     headless: true,
