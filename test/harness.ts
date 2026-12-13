@@ -6,7 +6,13 @@ import * as z from "zod/mini";
 
 const root = join(import.meta.dir, "..");
 const distDir = join(root, "dist/twitter-zen-mode");
-const fixture = Bun.file(join(import.meta.dir, "fixtures/x.html"));
+
+export interface LaunchOptions {
+  /** The HTML file that answers every x.com request. */
+  page?: string;
+  viewport?: { width: number; height: number };
+  deviceScaleFactor?: number;
+}
 
 export interface Harness {
   context: BrowserContext;
@@ -16,20 +22,25 @@ export interface Harness {
 }
 
 /**
- * Real Chromium with the built extension loaded, and every x.com request answered by the
- * fixture: the extension runs exactly as in production against a mocked X. Extensions need
- * the full Chromium build (channel "chromium"), not headless shell.
+ * Real Chromium with the built extension loaded, and every x.com request answered by the given
+ * page, the test fixture by default: the extension runs exactly as in production against a mocked
+ * X. Extensions need the full Chromium build (channel "chromium"), not headless shell.
  */
-export async function launch(): Promise<Harness> {
+export async function launch({
+  page: file = join(import.meta.dir, "fixtures/x.html"),
+  viewport = { width: 1400, height: 900 },
+  deviceScaleFactor = 1,
+}: LaunchOptions = {}): Promise<Harness> {
   const userDataDir = mkdtempSync(join(tmpdir(), "twitter-zen-mode-chromium-"));
   const context = await chromium.launchPersistentContext(userDataDir, {
     channel: "chromium",
     headless: true,
     reducedMotion: "reduce",
-    viewport: { width: 1400, height: 900 },
+    viewport,
+    deviceScaleFactor,
     args: [`--disable-extensions-except=${distDir}`, `--load-extension=${distDir}`],
   });
-  const html = await fixture.text();
+  const html = await Bun.file(file).text();
   await context.route("https://x.com/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: html }),
   );

@@ -17,6 +17,9 @@ whenever the browser is meant.
 - `bun run smoke:live`: builds, then checks every selector and shortcut on the real x.com in headless
   Chromium, without posting or following. Screenshots land in `artifacts/smoke/`. It signs in with
   the X session cookies from the operator's Chrome profile, so run it only when the operator asks.
+- `bun run store:images`: renders the store screenshots, the promo tile and a sheet of every icon size
+  into `artifacts/store/`, from the built extension and the invented page in `store/timeline.html`.
+  Run it after any visible change, and look at the results.
 - `bun run package`: builds the Chrome Web Store upload, `artifacts/twitter-zen-mode-<version>.zip`.
   Read `docs/publishing.md` before submitting one.
 

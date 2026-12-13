@@ -1,0 +1,486 @@
+<!doctype html>
+<!--
+  An invented timeline for the store screenshots. It has the structure the extension hooks into
+  (test/fixtures/x.html has the bare version) and none of X's branding. The handles contain hyphens,
+  which X does not allow, so none of them can belong to a real account.
+-->
+<html lang="en" dir="ltr" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>Timeline</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #0f1419;
+        background: #fff;
+        font:
+          15px/20px system-ui,
+          "Segoe UI",
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        overflow: hidden;
+      }
+      #react-root {
+        display: flex;
+        width: 1265px;
+        margin: 0 auto;
+      }
+      .icon {
+        width: 26px;
+        height: 26px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .muted {
+        color: #536471;
+      }
+      header[role="banner"] {
+        display: flex;
+        flex-direction: column;
+        width: 275px;
+        height: 900px;
+        padding: 12px 24px 12px 0;
+      }
+      header nav {
+        display: grid;
+        gap: 6px;
+      }
+      header nav a {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        padding: 11px 12px;
+        color: inherit;
+        font-size: 20px;
+        text-decoration: none;
+      }
+      header nav a:first-child {
+        font-weight: 700;
+      }
+      .post-button {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 99px;
+        color: #fff;
+        background: #0f1419;
+        font-size: 17px;
+        font-weight: 700;
+        text-align: center;
+      }
+      .account {
+        margin-top: auto;
+      }
+      .person {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 12px;
+      }
+      main {
+        display: flex;
+        gap: 30px;
+      }
+      [data-testid="primaryColumn"] {
+        width: 600px;
+        height: 900px;
+        border: solid #eff3f4;
+        border-width: 0 1px;
+        overflow: hidden;
+      }
+      .tabs-header {
+        display: flex;
+        border-bottom: 1px solid #eff3f4;
+      }
+      .tabs-header > div:first-child {
+        flex: 1;
+      }
+      [role="tablist"] {
+        display: flex;
+      }
+      [role="tablist"] > div {
+        flex: 1;
+      }
+      [role="tab"] {
+        position: relative;
+        padding: 17px 12px;
+        color: #536471;
+        font-weight: 500;
+        text-align: center;
+        white-space: nowrap;
+      }
+      [role="tab"][aria-selected="true"] {
+        color: #0f1419;
+        font-weight: 700;
+      }
+      [role="tab"][aria-selected="true"]::after {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 56px;
+        height: 4px;
+        border-radius: 4px;
+        background: #3f7d4e;
+        content: "";
+        transform: translateX(-50%);
+      }
+      .manage-timelines {
+        display: grid;
+        place-items: center;
+        width: 54px;
+      }
+      .composer,
+      article {
+        display: flex;
+        gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid #eff3f4;
+      }
+      .composer p {
+        flex: 1;
+        margin: 10px 0;
+        color: #536471;
+        font-size: 20px;
+      }
+      .composer span {
+        align-self: center;
+        padding: 8px 17px;
+        border-radius: 99px;
+        color: #fff;
+        background: #87898c;
+        font-weight: 700;
+      }
+      article > div {
+        flex: 1;
+      }
+      article p {
+        margin: 2px 0 12px;
+      }
+      article svg.photo {
+        display: block;
+        width: 100%;
+        border-radius: 16px;
+      }
+      .actions {
+        display: flex;
+        justify-content: space-between;
+        max-width: 420px;
+        margin-top: 12px;
+        color: #536471;
+        font-size: 13px;
+      }
+      .actions span {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .actions .icon {
+        width: 18px;
+        height: 18px;
+      }
+      .avatar {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        color: #fff;
+        background: linear-gradient(135deg, var(--from), var(--to));
+        font-weight: 700;
+      }
+      [data-testid="sidebarColumn"] {
+        width: 350px;
+        padding-top: 6px;
+      }
+      form {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 16px;
+      }
+      form input {
+        width: 100%;
+        height: 44px;
+        padding: 0 18px;
+        border: 1px solid #cfd9de;
+        border-radius: 99px;
+        outline: none;
+        font: inherit;
+      }
+      form:focus-within input {
+        border: 2px solid #3f7d4e;
+      }
+      #typeahead {
+        position: absolute;
+        top: 50px;
+        display: none;
+        width: 100%;
+        padding: 6px 0;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 2px 16px #65778640;
+      }
+      form:focus-within #typeahead {
+        display: block;
+      }
+      #typeahead > div:not(.person) {
+        padding: 12px 18px;
+        font-weight: 700;
+      }
+      section {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border: 1px solid #eff3f4;
+        border-radius: 16px;
+      }
+      section h2 {
+        margin: 2px 0 10px;
+        font-size: 20px;
+        line-height: 24px;
+      }
+      section dl {
+        margin: 0;
+      }
+      section dt {
+        font-weight: 700;
+      }
+      section dd {
+        margin: 0 0 14px;
+        color: #536471;
+        font-size: 13px;
+      }
+      section .person {
+        padding: 8px 0;
+      }
+      section .person b:last-child {
+        margin-left: auto;
+        padding: 6px 16px;
+        border-radius: 99px;
+        color: #fff;
+        background: #0f1419;
+        font-size: 14px;
+      }
+      [data-testid="GrokDrawer"],
+      [data-testid="chat-drawer-root"] {
+        position: fixed;
+        right: 24px;
+        bottom: 20px;
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 1px 12px #65778655;
+      }
+      [data-testid="GrokDrawer"] {
+        bottom: 90px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" /></symbol>
+      <symbol id="explore" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M16.5 16.5L21 21" />
+      </symbol>
+      <symbol id="bell" viewBox="0 0 24 24">
+        <path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4zM10 20h4" />
+      </symbol>
+      <symbol id="mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></symbol>
+      <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></symbol>
+      <symbol id="profile" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c1-5 4-7 8-7s7 2 8 7" />
+      </symbol>
+      <symbol id="reply" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z" /></symbol>
+      <symbol id="share" viewBox="0 0 24 24">
+        <path d="M4 9V7h13M14 4l3 3-3 3M20 15v2H7M10 14l-3 3 3 3" />
+      </symbol>
+      <symbol id="like" viewBox="0 0 24 24">
+        <path d="M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 19 15 12 20z" />
+      </symbol>
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" />
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    </svg>
+
+    <div id="react-root">
+      <header role="banner">
+        <nav aria-label="Primary">
+          <a><svg class="icon"><use href="#home" /></svg>Home</a>
+          <a><svg class="icon"><use href="#explore" /></svg>Explore</a>
+          <a><svg class="icon"><use href="#bell" /></svg>Notifications</a>
+          <a><svg class="icon"><use href="#mail" /></svg>Messages</a>
+          <a><svg class="icon"><use href="#bookmark" /></svg>Bookmarks</a>
+          <a><svg class="icon"><use href="#profile" /></svg>Profile</a>
+        </nav>
+        <div class="post-button">Post</div>
+        <div class="person account">
+          <div class="avatar" style="--from: #3f7d4e; --to: #8fc49a">W</div>
+          <div><b>Wren Halloway</b><br /><span class="muted">@wren-reads-slowly</span></div>
+        </div>
+      </header>
+
+      <main role="main">
+        <div data-testid="primaryColumn">
+          <div class="tabs-header">
+            <div>
+              <nav role="navigation">
+                <div>
+                  <div data-testid="ScrollSnap-SwipeableList">
+                    <div role="tablist" data-testid="ScrollSnap-List">
+                      <div role="presentation"><div role="tab" aria-selected="true">For you</div></div>
+                      <div role="presentation"><div role="tab">Following</div></div>
+                      <div role="presentation"><div role="tab">Film club</div></div>
+                      <div role="presentation"><div role="tab">Cycling</div></div>
+                    </div>
+                  </div>
+                </div>
+              </nav>
+            </div>
+            <div class="manage-timelines"><svg class="icon"><use href="#plus" /></svg></div>
+          </div>
+
+          <div class="composer">
+            <div class="avatar" style="--from: #3f7d4e; --to: #8fc49a">W</div>
+            <p>Write a post</p>
+            <span>Post</span>
+          </div>
+
+          <article>
+            <div class="avatar" style="--from: #c2542d; --to: #f0a35e">J</div>
+            <div>
+              <b>Juniper Vale</b> <span class="muted">@juniper-on-foot · 2h</span>
+              <p>Walked the whole ridge before breakfast. The fog burned off right as I reached the top.</p>
+              <svg class="photo" viewBox="0 0 516 270">
+                <defs>
+                  <linearGradient id="sky" x2="0" y2="1">
+                    <stop stop-color="#f7b58a" />
+                    <stop offset="1" stop-color="#fdebcf" />
+                  </linearGradient>
+                </defs>
+                <path fill="url(#sky)" d="M0 0h516v270H0z" />
+                <circle cx="356" cy="96" r="30" fill="#fff4dc" />
+                <path fill="#b9c7c4" d="M0 150q70-62 140-22t130-34 120 30 126-26v172H0z" />
+                <path fill="#7fa193" d="M0 190q90-58 170-12t160-30 186 26v96H0z" />
+                <path fill="#3f6f5b" d="M0 226q110-50 220-8t296-22v74H0z" />
+                <path fill="#23483b" d="M0 256q150-34 280-8t236-12v34H0z" />
+              </svg>
+              <div class="actions">
+                <span><svg class="icon"><use href="#reply" /></svg>14</span>
+                <span><svg class="icon"><use href="#share" /></svg>38</span>
+                <span><svg class="icon"><use href="#like" /></svg>412</span>
+                <span><svg class="icon"><use href="#bookmark" /></svg></span>
+              </div>
+            </div>
+          </article>
+
+          <article>
+            <div class="avatar" style="--from: #37548c; --to: #86a8dd">O</div>
+            <div>
+              <b>Otis Marlowe</b> <span class="muted">@otis-bakes-bread · 3h</span>
+              <p>
+                Week six of sourdough. The crust finally crackles when it comes out of the oven, and I
+                have told everyone in the building.
+              </p>
+              <div class="actions">
+                <span><svg class="icon"><use href="#reply" /></svg>27</span>
+                <span><svg class="icon"><use href="#share" /></svg>9</span>
+                <span><svg class="icon"><use href="#like" /></svg>230</span>
+                <span><svg class="icon"><use href="#bookmark" /></svg></span>
+              </div>
+            </div>
+          </article>
+
+          <article>
+            <div class="avatar" style="--from: #7a3f7d; --to: #cf93c8">N</div>
+            <div>
+              <b>Noor Castellan</b> <span class="muted">@noor-draws-maps · 5h</span>
+              <p>
+                New map finished: every footbridge in town, drawn to the same scale. There are 41, and
+                I have opinions about nine of them.
+              </p>
+              <div class="actions">
+                <span><svg class="icon"><use href="#reply" /></svg>52</span>
+                <span><svg class="icon"><use href="#share" /></svg>118</span>
+                <span><svg class="icon"><use href="#like" /></svg>1.2K</span>
+                <span><svg class="icon"><use href="#bookmark" /></svg></span>
+              </div>
+            </div>
+          </article>
+
+          <article>
+            <div class="avatar" style="--from: #94702a; --to: #dcc07a">T</div>
+            <div>
+              <b>Tobias Fenn</b> <span class="muted">@tobias-fixes-clocks · 6h</span>
+              <p>The station clock is right again. You can stop being early.</p>
+              <div class="actions">
+                <span><svg class="icon"><use href="#reply" /></svg>6</span>
+                <span><svg class="icon"><use href="#share" /></svg>21</span>
+                <span><svg class="icon"><use href="#like" /></svg>187</span>
+                <span><svg class="icon"><use href="#bookmark" /></svg></span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div data-testid="sidebarColumn">
+          <form role="search">
+            <input data-testid="SearchBox_Search_Input" placeholder="Search" />
+            <div id="typeahead">
+              <div>footbridges</div>
+              <div>footbridge map</div>
+              <div class="person">
+                <div class="avatar" style="--from: #7a3f7d; --to: #cf93c8">N</div>
+                <div><b>Noor Castellan</b><br /><span class="muted">@noor-draws-maps</span></div>
+              </div>
+            </div>
+          </form>
+          <section>
+            <h2>Trending</h2>
+            <dl>
+              <dt>Night trains</dt>
+              <dd>18.4K posts</dd>
+              <dt>Quince season</dt>
+              <dd>6,210 posts</dd>
+              <dt>Tide tables</dt>
+              <dd>3,077 posts</dd>
+              <dt>The long way home</dt>
+              <dd>2,951 posts</dd>
+            </dl>
+          </section>
+          <section>
+            <h2>Who to follow</h2>
+            <div class="person">
+              <div class="avatar" style="--from: #2d7f86; --to: #8ad0cf">I</div>
+              <div><b>Ines Okafor-Lund</b><br /><span class="muted">@ines-plants-trees</span></div>
+              <b>Follow</b>
+            </div>
+            <div class="person">
+              <div class="avatar" style="--from: #a33a4c; --to: #ec9aa1">C</div>
+              <div><b>Caspian Roe</b><br /><span class="muted">@caspian-in-transit</span></div>
+              <b>Follow</b>
+            </div>
+            <div class="person">
+              <div class="avatar" style="--from: #4d5a2b; --to: #b3c27a">M</div>
+              <div><b>Mabel Quist</b><br /><span class="muted">@mabel-keeps-bees</span></div>
+              <b>Follow</b>
+            </div>
+          </section>
+        </div>
+      </main>
+      <div data-testid="GrokDrawer"><svg class="icon"><use href="#spark" /></svg></div>
+      <div data-testid="chat-drawer-root"><svg class="icon"><use href="#mail" /></svg></div>
+    </div>
+  </body>
+</html>
