@@ -1,5 +1,6 @@
 import { onZenChange, readZen, writeZen } from "./state";
 import { RootAttribute, setRootFlag } from "./content/dom";
+import { trackDrawers } from "./content/drawers";
 import { bindShortcuts } from "./content/keys";
 import { trackHomeRoute } from "./content/route";
 import { mountToggleButton, type ToggleButton } from "./content/toggle-button";
@@ -34,6 +35,7 @@ async function main(): Promise<void> {
 
   render();
   trackHomeRoute();
+  trackDrawers();
   bindShortcuts(control);
   onZenChange((next) => {
     zen = next;

@@ -139,6 +139,66 @@ describe("zen mode in the Zen browser", () => {
   });
 });
 
+describe("Grok and Chat in the Zen browser", () => {
+  const postButtons = `[...document.querySelectorAll("article[id] button")]
+    .filter((button) => button.checkVisibility())
+    .map((button) => button.ariaLabel ?? button.textContent.trim())`;
+  const kept = ["Subscribe", "…", "Subscribe", "…", "Subscribe", "…", "Show original", "Reply"];
+
+  test("the Grok icon on posts is hidden without a gap, and back with zen off", async () => {
+    await browser.open("/home");
+    expect(await browser.page(postButtons, z.array(z.string()))).toEqual(kept);
+    const gaps = `[...document.querySelectorAll(".post-header")].map((header) => Math.round(
+      header.lastElementChild.getBoundingClientRect().left -
+      header.firstElementChild.getBoundingClientRect().right))`;
+    expect(await browser.page(gaps, z.array(z.number()))).toEqual([8, 8, 8]);
+
+    await browser.press("z");
+    await browser.until(ZEN_OFF);
+    expect(await browser.page(postButtons, z.array(z.string()))).toHaveLength(kept.length + 3);
+  });
+
+  test.each([
+    ["GrokDrawer", "chat-drawer-root"],
+    ["chat-drawer-root", "GrokDrawer"],
+  ])("%s shows only while open, through replacement and zen turning on", async (id, otherId) => {
+    const drawer = `[data-testid="${id}"]`;
+    const other = `[data-testid="${otherId}"]`;
+    const visible = `document.querySelector('${drawer}')
+      .checkVisibility({ visibilityProperty: true, opacityProperty: true })`;
+    const act = (call: string) => browser.page(`window.${call}`, z.unknown());
+
+    await browser.open("/home");
+    await act(`setDrawer("${id}", true)`);
+    await browser.until(visible);
+    expect(await shown([drawer, other])).toEqual([drawer]);
+    await browser.click(`${drawer} input`);
+    await browser.type("zf");
+    expect(await browser.page("document.activeElement.value", z.string())).toBe("zf");
+    await act(`setDrawer("${id}", false)`);
+    await browser.until(`!${visible}`);
+
+    await act(`mountDrawer("${id}", true)`);
+    await browser.until(visible);
+    await act(`mountDrawer("${id}", false)`);
+    await browser.until(`!${visible}`);
+    await act(`mountDrawer("${id}", true)`);
+    await browser.until(visible);
+    await act(`unmountDrawer("${id}")`);
+    await browser.until(`!${visible}`);
+
+    await browser.press("z");
+    await browser.until(ZEN_OFF);
+    await act(`mountDrawer("${id}", true)`);
+    await browser.until(
+      `document.querySelector("html[data-xzen-grok-open], html[data-xzen-chat-open]") !== null`,
+    );
+    await browser.press("z");
+    await browser.until(ZEN_ON);
+    expect(await shown([drawer, other])).toEqual([drawer]);
+  });
+});
+
 describe("shortcuts in the Zen browser", () => {
   test("f flips between For you and Following, and from a pinned tab goes to Following", async () => {
     await browser.open("/home");

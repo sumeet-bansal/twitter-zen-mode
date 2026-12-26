@@ -102,6 +102,121 @@ describe("zen mode", () => {
   });
 });
 
+/** Labels of the buttons a post shows. */
+function buttons(post: string): Promise<string[]> {
+  return page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll<HTMLElement>(`${selector} button`)]
+        .filter((button) => button.checkVisibility())
+        .map((button) => button.ariaLabel ?? button.textContent.trim()),
+    post,
+  );
+}
+
+/** Waits for a drawer to be visible, or not. */
+function untilShown(testId: string, expected: boolean): Promise<unknown> {
+  return page.waitForFunction(
+    ([id, state]) =>
+      document
+        .querySelector(`[data-testid="${id}"]`)
+        ?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) === state,
+    [testId, expected] as const,
+  );
+}
+
+describe("Grok icons on posts", () => {
+  const POSTS = ["#icon-by-label", "#icon-by-name", "#icon-by-outline"];
+
+  test("are hidden without a gap, leaving every other button", async () => {
+    page = await harness.open("/home");
+    expect(await Promise.all(POSTS.map(buttons))).toEqual([
+      ["Subscribe", "…"],
+      ["Subscribe", "…"],
+      ["Subscribe", "…", "Show original", "Reply"],
+    ]);
+    const gaps = await page.evaluate(
+      (posts) =>
+        posts.map((post) => {
+          const [subscribe, menu] = [":first-child", '[data-testid="caret"]'].map((button) =>
+            document.querySelector(`${post} .post-header > ${button}`)?.getBoundingClientRect(),
+          );
+          return Math.round((menu?.left ?? 0) - (subscribe?.right ?? 0));
+        }),
+      POSTS,
+    );
+    expect(gaps).toEqual([8, 8, 8]);
+  });
+
+  test("are back with zen off", async () => {
+    page = await harness.open("/home");
+    await page.keyboard.press("z");
+    await waitForZen(page, false);
+    expect(await Promise.all(POSTS.map(buttons))).toEqual([
+      ["Subscribe", "Grok actions", "…"],
+      ["Subscribe", "Acciones de Grok", "…"],
+      ["Subscribe", "Acciones de Grok", "…", "Show original", "Reply"],
+    ]);
+  });
+});
+
+describe.each([
+  { drawer: "GrokDrawer", other: "chat-drawer-root" },
+  { drawer: "chat-drawer-root", other: "GrokDrawer" },
+])("$drawer", ({ drawer, other }) => {
+  const box = `[data-testid="${drawer}"] input`;
+
+  /** Calls one of the fixture's window.*Drawer functions. */
+  function act(action: "setDrawer" | "mountDrawer" | "unmountDrawer", open: boolean) {
+    return page.evaluate(([name, id, state]) => Reflect.get(window, name)(id, state), [
+      action,
+      drawer,
+      open,
+    ] as const);
+  }
+
+  test("shows while open, on its own, and takes focus", async () => {
+    page = await harness.open("/home");
+    await act("setDrawer", true);
+    await untilShown(drawer, true);
+    expect(await isShown(page, `[data-testid="${other}"]`)).toBe(false);
+    await page.click(box);
+    await page.keyboard.type("zf");
+    expect(await page.inputValue(box)).toBe("zf");
+
+    await act("setDrawer", false);
+    await untilShown(drawer, false);
+  });
+
+  test("stays shown when zen turns on around it", async () => {
+    page = await harness.open("/home");
+    await page.keyboard.press("z");
+    await waitForZen(page, false);
+    await act("setDrawer", true);
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll("html[data-xzen-grok-open], html[data-xzen-chat-open]").length,
+    );
+    await page.keyboard.press("z");
+    await waitForZen(page, true);
+    expect(await isShown(page, `[data-testid="${drawer}"]`)).toBe(true);
+    expect(await isShown(page, `[data-testid="${other}"]`)).toBe(false);
+  });
+
+  test("is followed when X removes and replaces it", async () => {
+    page = await harness.open("/home");
+    await act("mountDrawer", true);
+    await untilShown(drawer, true);
+    await act("mountDrawer", false);
+    await untilShown(drawer, false);
+    await act("setDrawer", true);
+    await untilShown(drawer, true);
+    await act("unmountDrawer", false);
+    await untilShown(drawer, false);
+    await act("mountDrawer", true);
+    await untilShown(drawer, true);
+  });
+});
+
 describe("shortcuts", () => {
   test("z is swallowed so X never sees it", async () => {
     page = await harness.open("/home");

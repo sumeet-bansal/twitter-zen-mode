@@ -18,8 +18,8 @@ header[role="banner"],
 
 html[data-xzen] header[role="banner"],
 html[data-xzen] [data-testid="sidebarColumn"],
-html[data-xzen] [data-testid="GrokDrawer"],
-html[data-xzen] [data-testid="chat-drawer-root"] {
+html[data-xzen]:not([data-xzen-grok-open]) [data-testid="GrokDrawer"],
+html[data-xzen]:not([data-xzen-chat-open]) [data-testid="chat-drawer-root"] {
   opacity: 0;
   visibility: hidden;
   transition:
@@ -49,6 +49,23 @@ html[data-xzen][data-xzen-home]
   [data-testid="primaryColumn"]
   div:has(> div > nav [data-testid="ScrollSnap-List"])
   > div:not(:has(nav)) {
+  display: none;
+}
+
+/*
+ * The Grok icon on each post. Its label is translated, so the logo identifies it too, by icon name
+ * or by where its outline starts. A button with a span holds text beside the logo, such as a
+ * translation notice, and stays. The box around a lone icon goes with it, so that no gap stays
+ * beside the menu button.
+ */
+html[data-xzen] article button[aria-label="Grok actions"],
+html[data-xzen] article button:not(:has(span)):has(svg[data-icon="icon-logo-grok"]),
+html[data-xzen] article button:not(:has(span)):has(svg path[d^="M12.745 20.54"]),
+html[data-xzen] article div:has(> button[aria-label="Grok actions"]:only-child),
+html[data-xzen]
+  article
+  div:not(:has(span)):has(> button:only-child svg[data-icon="icon-logo-grok"]),
+html[data-xzen] article div:not(:has(span)):has(> button:only-child svg path[d^="M12.745 20.54"]) {
   display: none;
 }
 

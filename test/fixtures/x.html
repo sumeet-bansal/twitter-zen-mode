@@ -3,12 +3,35 @@
   A stand-in for x.com, reduced to the structure the extension hooks into. The shape mirrors
   the live x.com/home DOM captured on 2026-11-06 (data-testids, the tab strip nesting, the
   Manage timelines button's position beside the tab nav). `bun run smoke:live` checks the
-  real site against the same expectations.
+  real site against the same expectations. The posts' buttons and the drawers' insides follow
+  public descriptions of the page, not a capture.
 -->
 <html lang="en" dir="ltr" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <title>X</title>
+    <style>
+      .post-header {
+        display: flex;
+        gap: 8px;
+      }
+      .drawer {
+        position: fixed;
+        right: 20px;
+        bottom: 90px;
+      }
+      [data-testid="chat-drawer-root"] {
+        bottom: 20px;
+      }
+      .drawer > div {
+        width: 54px;
+        height: 54px;
+      }
+      .drawer > div.open {
+        width: 380px;
+        height: 200px;
+      }
+    </style>
   </head>
   <body>
     <div id="react-root">
@@ -45,6 +68,53 @@
               <div data-testid="videoComponent"><button id="video" type="button">Play</button></div>
             </div>
           </article>
+          <article data-testid="tweet" id="icon-by-label">
+            <div class="post-header">
+              <button type="button">Subscribe</button>
+              <div><button type="button" aria-label="Grok actions">G</button></div>
+              <button type="button" data-testid="caret">…</button>
+            </div>
+          </article>
+          <article data-testid="tweet" id="icon-by-name">
+            <div class="post-header">
+              <button type="button">Subscribe</button>
+              <div>
+                <button type="button" aria-label="Acciones de Grok">
+                  <div><svg data-icon="icon-logo-grok" width="20" height="20"></svg></div>
+                </button>
+              </div>
+              <button type="button" data-testid="caret">…</button>
+            </div>
+          </article>
+          <article data-testid="tweet" id="icon-by-outline">
+            <div class="post-header">
+              <button type="button">Subscribe</button>
+              <div>
+                <button type="button" aria-label="Acciones de Grok">
+                  <div>
+                    <svg viewBox="0 0 33 32" width="20" height="20">
+                      <path d="M12.745 20.54l9-6" />
+                    </svg>
+                  </div>
+                </button>
+              </div>
+              <button type="button" data-testid="caret">…</button>
+            </div>
+            <div>
+              <button type="button">
+                <svg data-icon="icon-logo-grok" viewBox="0 0 33 32" width="16" height="16">
+                  <path d="M12.745 20.54l9-6" />
+                </svg>
+                <span>Show original</span>
+              </button>
+            </div>
+            <div>
+              <button type="button">
+                <svg width="16" height="16"><path d="M1.751 10l8-8" /></svg>
+                Reply
+              </button>
+            </div>
+          </article>
           <a id="to-profile" href="/someone">Profile</a>
           <a id="to-home" href="/home">Home</a>
         </div>
@@ -56,8 +126,8 @@
           <section id="trends">What's happening</section>
         </div>
       </main>
-      <div data-testid="GrokDrawer"><button type="button">Grok</button></div>
-      <div data-testid="chat-drawer-root"><button type="button">Chat</button></div>
+      <div class="drawer" data-testid="GrokDrawer"></div>
+      <div class="drawer" data-testid="chat-drawer-root"></div>
     </div>
     <script>
       // Page-world behavior of X that the extension depends on: tabs select on click, and
@@ -95,6 +165,23 @@
           renderTabs();
         });
       }
+      // The drawers: a round launcher until opened, then a window with a text box.
+      const drawerBodies = { GrokDrawer: "GrokDrawerHeader", "chat-drawer-root": "chat-drawer-main" };
+      window.setDrawer = (drawer, open) => {
+        const body = document.querySelector(`[data-testid="${drawer}"] > div`);
+        body.className = open ? "open" : "";
+        body.innerHTML = open ? "<input />" : '<button type="button">Open</button>';
+      };
+      window.unmountDrawer = (drawer) => {
+        document.querySelector(`[data-testid="${drawer}"]`).replaceChildren();
+      };
+      window.mountDrawer = (drawer, open) => {
+        const body = document.createElement("div");
+        body.dataset.testid = drawerBodies[drawer];
+        document.querySelector(`[data-testid="${drawer}"]`).replaceChildren(body);
+        window.setDrawer(drawer, open);
+      };
+      for (const drawer of Object.keys(drawerBodies)) window.mountDrawer(drawer, false);
       // Records keys that reach the page, to check what the extension swallows.
       window.pageKeys = [];
       document.addEventListener("keydown", (event) => window.pageKeys.push(event.key));
