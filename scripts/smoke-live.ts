@@ -2,7 +2,8 @@
  * Live smoke test: loads the built extension into Chromium, signs in to x.com with your Chrome profile's
  * session cookies (auth_token and ct0 only, read through the macOS keychain, never printed),
  * and checks the extension's selectors and shortcuts against the real site. Read-only: it
- * presses shortcuts and switches tabs, nothing that posts or follows.
+ * presses shortcuts, switches tabs and opens the Grok and Chat drawers, nothing that posts or
+ * follows.
  *
  * Run after X ships a redesign or before a store release: `bun run smoke:live`.
  * Screenshots land in artifacts/smoke/.
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getCookies } from "@steipete/sweet-cookie";
 import { chromium, type Page } from "playwright-core";
+import { Selectors } from "../src/content/dom";
 
 const root = join(import.meta.dir, "..");
 const dist = join(root, "dist/twitter-zen-mode");
@@ -88,6 +90,72 @@ function tabs(page: Page): Promise<{ label: string; shown: boolean; selected: bo
       selected: tab.getAttribute("aria-selected") === "true",
     })),
   );
+}
+
+/** From zen off: hides one post's Grok icon with z, compares the post's buttons, and presses z again. */
+async function checkPostIcon(page: Page): Promise<void> {
+  const signals = await page.evaluate(() => {
+    const matches = {
+      label: 'article button[aria-label="Grok actions"]',
+      name: 'article button:has(svg[data-icon="icon-logo-grok"])',
+      outline: 'article button:has(svg path[d^="M12.745 20.54"])',
+    };
+    const icon = [
+      ...document.querySelectorAll<HTMLElement>(Object.values(matches).join(", ")),
+    ].find((button) => !button.textContent.trim());
+    icon?.setAttribute("data-smoke-icon", "");
+    return Object.entries(matches)
+      .filter(([, selector]) => icon?.matches(selector))
+      .map(([signal]) => signal);
+  });
+  check(`a post's Grok icon is found (by ${signals.join(", ") || "nothing"})`, signals.length > 0);
+
+  const sample = () =>
+    page.evaluate(() => {
+      const icon = document.querySelector<HTMLElement>("[data-smoke-icon]");
+      const box = icon?.parentElement?.childElementCount === 1 ? icon.parentElement : icon;
+      return {
+        zen: document.documentElement.hasAttribute("data-xzen"),
+        iconSpace: box?.getBoundingClientRect().width,
+        others: [...(icon?.closest("article")?.querySelectorAll<HTMLElement>("button") ?? [])]
+          .filter((button) => button !== icon && button.checkVisibility())
+          .map((button) => button.dataset["testid"] ?? button.ariaLabel ?? button.textContent)
+          .join(),
+      };
+    });
+  const off = await sample();
+  await page.keyboard.press("z");
+  await page.waitForTimeout(500);
+  const on = await sample();
+  check("post Grok icon shown with zen off", !off.zen && (off.iconSpace ?? 0) > 0);
+  check("post Grok icon hidden without a gap in zen", on.zen && on.iconSpace === 0);
+  check("the post's other buttons are the same in zen", on.zen && on.others === off.others);
+  await page.keyboard.press("z");
+  await page.waitForTimeout(500);
+}
+
+/** Opens a drawer with zen off, then turns zen on around it and off again. */
+async function checkDrawer(page: Page, name: string, drawer: string, body: string): Promise<void> {
+  const width = () =>
+    page.evaluate((sel) => document.querySelector(sel)?.getBoundingClientRect().width ?? 0, body);
+  const closed = await width();
+  check(`${name} drawer closed is a launcher (${closed}px)`, closed > 0 && closed < 100);
+  await page
+    .locator(`${drawer} button`)
+    .first()
+    .click({ timeout: 5_000 })
+    .catch(() => {});
+  await page.waitForTimeout(1_500);
+  const open = await width();
+  check(`${name} drawer open is a window (${open}px)`, open > 100);
+  await page.evaluate(() => document.querySelector<HTMLElement>(":focus")?.blur());
+  await page.keyboard.press("z");
+  await page.waitForTimeout(500);
+  const zen = await page.evaluate(() => document.documentElement.hasAttribute("data-xzen"));
+  check(`${name} drawer open stays shown in zen`, zen && (await shown(page, drawer)));
+  await page.screenshot({ path: join(shots, `4-${name.toLowerCase()}-open.png`) });
+  await page.keyboard.press("z");
+  await page.waitForTimeout(500);
 }
 
 try {
@@ -193,7 +261,12 @@ try {
     (await tabs(page)).every((t) => t.shown),
   );
   await page.screenshot({ path: join(shots, "3-zen-off.png") });
-  await page.keyboard.press("z");
+
+  await checkPostIcon(page);
+
+  // Opened one at a time with zen off, since zen hides both launchers.
+  await checkDrawer(page, "Grok", '[data-testid="GrokDrawer"]', Selectors.grokDrawerBody);
+  await checkDrawer(page, "Chat", '[data-testid="chat-drawer-root"]', Selectors.chatDrawerBody);
 } finally {
   await context.close();
   rmSync(userDataDir, { recursive: true, force: true });
