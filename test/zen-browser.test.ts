@@ -30,13 +30,24 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
-  await browser.closeTabs();
-  if ((await browser.toolbarTitle()) === "Zen mode: off") await browser.clickToolbarButton();
+  await browser?.closeTabs();
+  if ((await browser?.toolbarTitle()) !== "Zen mode: off") return;
+  await browser.clickToolbarButton();
+  await browser.untilToolbarTitle("Zen mode: on");
 });
 
 afterAll(async () => {
-  await browser.close();
+  await browser?.close();
 });
+
+/**
+ * Waits for the page in front to show zen on or off, and for the toolbar title to agree. The title
+ * follows the saved state, so the change has then reached every tab the next step or test opens.
+ */
+async function settled(state: typeof ZEN_ON | typeof ZEN_OFF): Promise<void> {
+  await browser.until(state);
+  await browser.untilToolbarTitle(state === ZEN_ON ? "Zen mode: on" : "Zen mode: off");
+}
 
 /** Which of the elements a user can see: rendered, visible, and not faded out. */
 function shown(selectors: readonly string[]): Promise<string[]> {
@@ -79,7 +90,7 @@ describe("zen mode in the Zen browser", () => {
   test("z turns it off, restoring the page, without X seeing the key", async () => {
     await browser.open("/home");
     await browser.press("z");
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     expect(await shown(CHROME)).toEqual(CHROME);
     expect(await shownTabs()).toEqual(["For you", "Following", "NFL", "NBA"]);
     expect(await pageKeys()).toEqual([]);
@@ -100,14 +111,14 @@ describe("zen mode in the Zen browser", () => {
     const first = await browser.open("/home");
     const second = await browser.open("/example");
     await browser.clickToolbarButton();
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     await browser.show(first);
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     expect(await browser.toolbarTitle()).toBe("Zen mode: off");
     await browser.clickToolbarButton();
-    await browser.until(ZEN_ON);
+    await settled(ZEN_ON);
     await browser.show(second);
-    await browser.until(ZEN_ON);
+    await settled(ZEN_ON);
     expect(await browser.toolbarTitle()).toBe("Zen mode: on");
   });
 
@@ -116,7 +127,7 @@ describe("zen mode in the Zen browser", () => {
     const pressed = `document.querySelector("#xzen-toggle").getAttribute("aria-pressed")`;
     expect(await browser.page(pressed, z.string())).toBe("true");
     await browser.click("#xzen-toggle");
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     expect(await browser.page(pressed, z.string())).toBe("false");
   });
 
@@ -124,9 +135,9 @@ describe("zen mode in the Zen browser", () => {
     const first = await browser.open("/home");
     await browser.open("/home");
     await browser.press("z");
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     await browser.show(first);
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     await browser.reload();
     expect(await browser.page(ZEN_OFF, z.boolean())).toBe(true);
 
@@ -135,7 +146,7 @@ describe("zen mode in the Zen browser", () => {
     expect(await browser.page(ZEN_OFF, z.boolean())).toBe(true);
     await browser.stopBackground();
     await browser.clickToolbarButton();
-    await browser.until(ZEN_ON);
+    await settled(ZEN_ON);
   });
 });
 
@@ -154,7 +165,7 @@ describe("Grok and Chat in the Zen browser", () => {
     expect(await browser.page(gaps, z.array(z.number()))).toEqual([8, 8, 8]);
 
     await browser.press("z");
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     expect(await browser.page(postButtons, z.array(z.string()))).toHaveLength(kept.length + 3);
   });
 
@@ -188,13 +199,13 @@ describe("Grok and Chat in the Zen browser", () => {
     await browser.until(`!${visible}`);
 
     await browser.press("z");
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     await act(`mountDrawer("${id}", true)`);
     await browser.until(
       `document.querySelector("html[data-xzen-grok-open], html[data-xzen-chat-open]") !== null`,
     );
     await browser.press("z");
-    await browser.until(ZEN_ON);
+    await settled(ZEN_ON);
     expect(await shown([drawer, other])).toEqual([drawer]);
   });
 });
@@ -207,7 +218,7 @@ describe("shortcuts in the Zen browser", () => {
     await browser.press("f");
     expect(await selectedTab()).toBe("For you");
     await browser.press("z");
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     await browser.click('#tablist > :nth-child(4) [role="tab"]');
     expect(await selectedTab()).toBe("NBA");
     await browser.press("f");
@@ -259,7 +270,7 @@ describe("shortcuts in the Zen browser", () => {
   test("/ outside zen is left to X", async () => {
     await browser.open("/home");
     await browser.press("z");
-    await browser.until(ZEN_OFF);
+    await settled(ZEN_OFF);
     await browser.press("/");
     expect(await pageKeys()).toEqual(["/"]);
   });

@@ -32,19 +32,33 @@ export async function launch({
   deviceScaleFactor = 1,
 }: LaunchOptions = {}): Promise<Harness> {
   const userDataDir = mkdtempSync(join(tmpdir(), "twitter-zen-mode-chromium-"));
-  const context = await chromium.launchPersistentContext(userDataDir, {
-    channel: "chromium",
-    headless: true,
-    reducedMotion: "reduce",
-    viewport,
-    deviceScaleFactor,
-    args: [`--disable-extensions-except=${distDir}`, `--load-extension=${distDir}`],
-  });
+  const context = await chromium
+    .launchPersistentContext(userDataDir, {
+      channel: "chromium",
+      headless: true,
+      reducedMotion: "reduce",
+      viewport,
+      deviceScaleFactor,
+      args: [`--disable-extensions-except=${distDir}`, `--load-extension=${distDir}`],
+    })
+    .catch((error: unknown) => {
+      rmSync(userDataDir, { recursive: true, force: true });
+      throw error;
+    });
+  const close = async () => {
+    await context.close();
+    rmSync(userDataDir, { recursive: true, force: true });
+  };
   const html = await Bun.file(file).text();
   await context.route("https://x.com/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: html }),
   );
-  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  const worker =
+    context.serviceWorkers()[0] ??
+    (await context.waitForEvent("serviceworker").catch(async (error: unknown) => {
+      await close();
+      throw error;
+    }));
 
   return {
     context,
@@ -55,10 +69,7 @@ export async function launch({
       await page.waitForSelector("#xzen-toggle");
       return page;
     },
-    async close() {
-      await context.close();
-      rmSync(userDataDir, { recursive: true, force: true });
-    },
+    close,
   };
 }
 

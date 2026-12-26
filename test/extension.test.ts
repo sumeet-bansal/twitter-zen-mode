@@ -1,6 +1,17 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import type { Page } from "playwright-core";
 import { isShown, isZen, launch, pageKeys, selectedTab, waitForZen, type Harness } from "./harness";
+
+// Longer than the limits inside launch and the waits, so that those fail first and clean up.
+setDefaultTimeout(60_000);
 
 const ZEN_HIDDEN = [
   'header[role="banner"]',
@@ -18,11 +29,11 @@ beforeAll(async () => {
 
 afterEach(async () => {
   await page?.close();
-  await harness.worker.evaluate(() => chrome.storage.local.clear());
+  await harness?.worker.evaluate(() => chrome.storage.local.clear());
 });
 
 afterAll(async () => {
-  await harness.close();
+  await harness?.close();
 });
 
 function tabShown(label: string): Promise<boolean> {

@@ -31,7 +31,7 @@ const Element = z.object({ value: z.record(z.string(), z.string()) });
 export class ZenBrowser {
   readonly #folder: string;
   readonly #web: LocalX;
-  #process!: Bun.Subprocess;
+  #process: Bun.Subprocess | undefined;
   #marionette!: Marionette;
 
   private constructor(folder: string, web: LocalX) {
@@ -48,6 +48,8 @@ export class ZenBrowser {
       "browser.shell.checkDefaultBrowser": false,
       "browser.startup.page": 3,
       "datareporting.policy.dataSubmissionEnabled": false,
+      // A restart that finds no record of the extension would otherwise turn it off as foreign.
+      "extensions.autoDisableScopes": 0,
       "marionette.port": 0,
       "network.dns.forceResolve": "127.0.0.1",
       "network.socket.forcePort": `443=${web.port}`,
@@ -63,12 +65,21 @@ export class ZenBrowser {
         .join("\n"),
     );
     const browser = new ZenBrowser(folder, web);
-    await browser.#start();
-    await browser.#trust(readFileSync(web.authority, "utf8"));
-    const install = { path: archive, temporary: false };
-    const { value } = Installed.parse(await browser.#marionette.send("Addon:Install", install));
-    if (value !== ADD_ON_ID) throw new Error(`Installed ${value}, not ${ADD_ON_ID}`);
-    return browser;
+    // A terminated process skips its exit listeners, and one of them stops the browser.
+    process.once("SIGTERM", () => process.exit(143));
+    try {
+      await browser.#start();
+      await browser.#trust(readFileSync(web.authority, "utf8"));
+      const install = { path: archive, temporary: false };
+      const { value } = Installed.parse(await browser.#marionette.send("Addon:Install", install));
+      if (value !== ADD_ON_ID) throw new Error(`Installed ${value}, not ${ADD_ON_ID}`);
+      return browser;
+    } catch (error) {
+      browser.#process?.kill();
+      await browser.#process?.exited;
+      await browser.#cleanUp();
+      throw error;
+    }
   }
 
   async #start(): Promise<void> {
@@ -85,7 +96,7 @@ export class ZenBrowser {
     const port = await eventually(
       "the Zen browser to start",
       async () => Number((await Bun.file(portFile).text()).split("\n")[0]) || undefined,
-      60_000,
+      30_000,
     );
     this.#marionette = await Marionette.connect(port);
     await eventually("its window to be ready", async () => {
@@ -187,6 +198,13 @@ export class ZenBrowser {
     return await this.#extension(title, z.string());
   }
 
+  async untilToolbarTitle(title: string): Promise<void> {
+    await eventually(
+      `the toolbar title "${title}"`,
+      async () => (await this.toolbarTitle()) === title || undefined,
+    );
+  }
+
   /** Stops the background script, as the browser does when it has been idle. */
   async stopBackground(): Promise<void> {
     const stop = "await extension.terminateBackground({ disableResetIdleForTest: true });";
@@ -205,6 +223,10 @@ export class ZenBrowser {
 
   async close(): Promise<void> {
     await this.#quit();
+    await this.#cleanUp();
+  }
+
+  async #cleanUp(): Promise<void> {
     await this.#web.stop();
     rmSync(this.#folder, { recursive: true, force: true });
   }
@@ -213,7 +235,7 @@ export class ZenBrowser {
     const quit = "setTimeout(() => Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit), 50);";
     await this.#browser(quit, Nothing);
     this.#marionette.disconnect();
-    await this.#process.exited;
+    await this.#process?.exited;
   }
 
   /** Runs `body` with the `window` and `gBrowser` of the browser's window. */
