@@ -8,6 +8,7 @@ import {
   test,
 } from "bun:test";
 import * as z from "zod/mini";
+import { placesPaintedAfter, RESTING_BOTTOMS } from "./drawers";
 import { Key, ZenBrowser } from "./zen-browser";
 
 setDefaultTimeout(60_000);
@@ -76,6 +77,16 @@ function selectedTab(): Promise<string> {
 /** Keys whose keydown reached X's page scripts, as recorded by the fixture. */
 function pageKeys(): Promise<string[]> {
   return browser.page("window.pageKeys", z.array(z.string()));
+}
+
+/** Calls one of the fixture's window.*Drawer functions. */
+function act(call: string): Promise<unknown> {
+  return browser.page(`window.${call}`, z.unknown());
+}
+
+/** Distances from the window's bottom edge to the Grok and Chat drawers', once both rest. */
+async function bottoms(): Promise<number[]> {
+  return await browser.page(RESTING_BOTTOMS, z.array(z.number()));
 }
 
 describe("zen mode in the Zen browser", () => {
@@ -151,22 +162,36 @@ describe("zen mode in the Zen browser", () => {
 });
 
 describe("Grok and Chat in the Zen browser", () => {
-  const postButtons = `[...document.querySelectorAll("article[id] button")]
-    .filter((button) => button.checkVisibility())
-    .map((button) => button.ariaLabel ?? button.textContent.trim())`;
-  const kept = ["Subscribe", "…", "Subscribe", "…", "Subscribe", "…", "Show original", "Reply"];
-
-  test("the Grok icon on posts is hidden without a gap, and back with zen off", async () => {
+  test("posts keep every button in zen mode", async () => {
     await browser.open("/home");
-    expect(await browser.page(postButtons, z.array(z.string()))).toEqual(kept);
-    const gaps = `[...document.querySelectorAll(".post-header")].map((header) => Math.round(
-      header.lastElementChild.getBoundingClientRect().left -
-      header.firstElementChild.getBoundingClientRect().right))`;
-    expect(await browser.page(gaps, z.array(z.number()))).toEqual([8, 8, 8]);
+    const buttons = `[...document.querySelectorAll("#post button")].filter((button) =>
+      button.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+      .map((button) => button.ariaLabel ?? button.textContent)`;
+    expect(await browser.page(ZEN_ON, z.boolean())).toBe(true);
+    expect(await browser.page(buttons, z.array(z.string()))).toEqual([
+      "Subscribe",
+      "Grok actions",
+      "…",
+      "Reply",
+    ]);
+  });
 
+  test("an open Grok window ends where the hidden Chat button does, only in zen mode", async () => {
+    await browser.open("/home");
+    const open = placesPaintedAfter('setDrawer("GrokDrawer", true)');
+    expect(await browser.page(open, z.array(z.number()))).toEqual([12]);
     await browser.press("z");
     await settled(ZEN_OFF);
-    expect(await browser.page(postButtons, z.array(z.string()))).toHaveLength(kept.length + 3);
+    expect(await bottoms()).toEqual([87, 12]);
+    await browser.press("z");
+    await settled(ZEN_ON);
+    expect(await bottoms()).toEqual([12, 12]);
+
+    await act('setDrawer("chat-drawer-root", true)');
+    expect(await bottoms()).toEqual([568, 20]);
+    expect(await browser.page(open, z.array(z.number()))).toEqual([20]);
+    await act('setDrawer("GrokDrawer", false)');
+    expect(await bottoms()).toEqual([95, 20]);
   });
 
   test.each([
@@ -176,8 +201,7 @@ describe("Grok and Chat in the Zen browser", () => {
     const drawer = `[data-testid="${id}"]`;
     const other = `[data-testid="${otherId}"]`;
     const visible = `document.querySelector('${drawer}')
-      .checkVisibility({ visibilityProperty: true, opacityProperty: true })`;
-    const act = (call: string) => browser.page(`window.${call}`, z.unknown());
+      ?.checkVisibility({ visibilityProperty: true, opacityProperty: true })`;
 
     await browser.open("/home");
     await act(`setDrawer("${id}", true)`);

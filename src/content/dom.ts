@@ -6,7 +6,9 @@ export const Selectors = {
   homeTab: '[data-testid="primaryColumn"] [data-testid="ScrollSnap-List"] > div > [role="tab"]',
   sidebarSearchInput: '[data-testid="sidebarColumn"] form[role="search"] input',
   videoPlayer: '[data-testid="videoPlayer"]',
+  grokDrawer: '[data-testid="GrokDrawer"]',
   grokDrawerBody: '[data-testid="GrokDrawer"] [data-testid="GrokDrawerHeader"]',
+  chatDrawer: '[data-testid="chat-drawer-root"]',
   chatDrawerBody: '[data-testid="chat-drawer-root"] [data-testid="chat-drawer-main"]',
 } as const;
 
@@ -17,6 +19,12 @@ export const RootAttribute = {
   searchPeek: "data-xzen-search-peek",
   grokOpen: "data-xzen-grok-open",
   chatOpen: "data-xzen-chat-open",
+} as const;
+
+/** Lengths on <html> that static/content.css moves an open drawer down by. */
+export const RootProperty = {
+  grokDrop: "--xzen-grok-drop",
+  chatDrop: "--xzen-chat-drop",
 } as const;
 
 export function setRootFlag(attribute: string, on: boolean): void {

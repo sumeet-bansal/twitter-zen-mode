@@ -16,6 +16,8 @@ import type { ZenControl } from "./content/zen-control";
  * reading the same stale value; storage.onChanged brings other tabs and the toolbar in line.
  */
 async function main(): Promise<void> {
+  // Before anything is awaited, so that no drawer movement goes unseen.
+  trackDrawers();
   let zen = await readZen();
   let button: ToggleButton | null = null;
 
@@ -35,7 +37,6 @@ async function main(): Promise<void> {
 
   render();
   trackHomeRoute();
-  trackDrawers();
   bindShortcuts(control);
   onZenChange((next) => {
     zen = next;

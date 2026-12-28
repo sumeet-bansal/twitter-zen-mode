@@ -8,6 +8,8 @@ import {
   test,
 } from "bun:test";
 import type { Page } from "playwright-core";
+import * as z from "zod/mini";
+import { placesPaintedAfter, RESTING_BOTTOMS } from "./drawers";
 import { isShown, isZen, launch, pageKeys, selectedTab, waitForZen, type Harness } from "./harness";
 
 // Longer than the limits inside launch and the waits, so that those fail first and clean up.
@@ -113,62 +115,46 @@ describe("zen mode", () => {
   });
 });
 
-/** Labels of the buttons a post shows. */
-function buttons(post: string): Promise<string[]> {
-  return page.evaluate(
-    (selector) =>
-      [...document.querySelectorAll<HTMLElement>(`${selector} button`)]
-        .filter((button) => button.checkVisibility())
-        .map((button) => button.ariaLabel ?? button.textContent.trim()),
-    post,
+test("posts keep every button in zen mode", async () => {
+  page = await harness.open("/home");
+  const buttons = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("#post button")].map((button) => [
+      button.ariaLabel ?? button.textContent.trim(),
+      button.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+    ]),
   );
-}
+  expect(await isZen(page)).toBe(true);
+  expect(buttons).toEqual([
+    ["Subscribe", true],
+    ["Grok actions", true],
+    ["…", true],
+    ["Reply", true],
+  ]);
+});
 
 /** Waits for a drawer to be visible, or not. */
 function untilShown(testId: string, expected: boolean): Promise<unknown> {
   return page.waitForFunction(
     ([id, state]) =>
-      document
+      (document
         .querySelector(`[data-testid="${id}"]`)
-        ?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) === state,
+        ?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ?? false) === state,
     [testId, expected] as const,
   );
 }
 
-describe("Grok icons on posts", () => {
-  const POSTS = ["#icon-by-label", "#icon-by-name", "#icon-by-outline"];
-
-  test("are hidden without a gap, leaving every other button", async () => {
-    page = await harness.open("/home");
-    expect(await Promise.all(POSTS.map(buttons))).toEqual([
-      ["Subscribe", "…"],
-      ["Subscribe", "…"],
-      ["Subscribe", "…", "Show original", "Reply"],
-    ]);
-    const gaps = await page.evaluate(
-      (posts) =>
-        posts.map((post) => {
-          const [subscribe, menu] = [":first-child", '[data-testid="caret"]'].map((button) =>
-            document.querySelector(`${post} .post-header > ${button}`)?.getBoundingClientRect(),
-          );
-          return Math.round((menu?.left ?? 0) - (subscribe?.right ?? 0));
-        }),
-      POSTS,
-    );
-    expect(gaps).toEqual([8, 8, 8]);
-  });
-
-  test("are back with zen off", async () => {
-    page = await harness.open("/home");
-    await page.keyboard.press("z");
-    await waitForZen(page, false);
-    expect(await Promise.all(POSTS.map(buttons))).toEqual([
-      ["Subscribe", "Grok actions", "…"],
-      ["Subscribe", "Acciones de Grok", "…"],
-      ["Subscribe", "Acciones de Grok", "…", "Show original", "Reply"],
-    ]);
-  });
-});
+/** Calls one of the fixture's window.*Drawer functions. */
+function act(
+  action: "setDrawer" | "showDrawer" | "mountDrawer" | "unmountDrawer",
+  drawer: string,
+  open?: boolean,
+) {
+  return page.evaluate(([name, id, state]) => Reflect.get(window, name)(id, state), [
+    action,
+    drawer,
+    open,
+  ] as const);
+}
 
 describe.each([
   { drawer: "GrokDrawer", other: "chat-drawer-root" },
@@ -176,25 +162,16 @@ describe.each([
 ])("$drawer", ({ drawer, other }) => {
   const box = `[data-testid="${drawer}"] input`;
 
-  /** Calls one of the fixture's window.*Drawer functions. */
-  function act(action: "setDrawer" | "mountDrawer" | "unmountDrawer", open: boolean) {
-    return page.evaluate(([name, id, state]) => Reflect.get(window, name)(id, state), [
-      action,
-      drawer,
-      open,
-    ] as const);
-  }
-
   test("shows while open, on its own, and takes focus", async () => {
     page = await harness.open("/home");
-    await act("setDrawer", true);
+    await act("setDrawer", drawer, true);
     await untilShown(drawer, true);
     expect(await isShown(page, `[data-testid="${other}"]`)).toBe(false);
     await page.click(box);
     await page.keyboard.type("zf");
     expect(await page.inputValue(box)).toBe("zf");
 
-    await act("setDrawer", false);
+    await act("setDrawer", drawer, false);
     await untilShown(drawer, false);
   });
 
@@ -202,7 +179,7 @@ describe.each([
     page = await harness.open("/home");
     await page.keyboard.press("z");
     await waitForZen(page, false);
-    await act("setDrawer", true);
+    await act("setDrawer", drawer, true);
     await page.waitForFunction(
       () =>
         document.querySelectorAll("html[data-xzen-grok-open], html[data-xzen-chat-open]").length,
@@ -215,16 +192,76 @@ describe.each([
 
   test("is followed when X removes and replaces it", async () => {
     page = await harness.open("/home");
-    await act("mountDrawer", true);
+    await act("mountDrawer", drawer, true);
     await untilShown(drawer, true);
-    await act("mountDrawer", false);
+    await act("mountDrawer", drawer, false);
     await untilShown(drawer, false);
-    await act("setDrawer", true);
+    await act("setDrawer", drawer, true);
     await untilShown(drawer, true);
-    await act("unmountDrawer", false);
+    await act("unmountDrawer", drawer);
     await untilShown(drawer, false);
-    await act("mountDrawer", true);
+    await act("mountDrawer", drawer, true);
     await untilShown(drawer, true);
+  });
+});
+
+describe("an open Grok window in zen mode", () => {
+  const Places = z.array(z.number());
+
+  /** Distances from the window's bottom edge to the Grok and Chat drawers', once both rest. */
+  async function bottoms(): Promise<number[]> {
+    return Places.parse(await page.evaluate(RESTING_BOTTOMS));
+  }
+
+  test("ends where the hidden Chat button does, and elsewhere is where Twitter has it", async () => {
+    page = await harness.open("/home");
+    await act("setDrawer", "GrokDrawer", true);
+    expect(await bottoms()).toEqual([12, 12]);
+
+    await page.keyboard.press("z");
+    await waitForZen(page, false);
+    expect(await bottoms()).toEqual([87, 12]);
+    await act("mountDrawer", "GrokDrawer", true);
+    expect(await bottoms()).toEqual([87, 12]);
+    await page.keyboard.press("z");
+    await waitForZen(page, true);
+    expect(await bottoms()).toEqual([12, 12]);
+
+    await act("setDrawer", "GrokDrawer", false);
+    await untilShown("GrokDrawer", false);
+    expect(await bottoms()).toEqual([87, 12]);
+  });
+
+  test("leaves an open Chat window alone, and is not moved over one", async () => {
+    page = await harness.open("/home");
+    await act("setDrawer", "chat-drawer-root", true);
+    await untilShown("chat-drawer-root", true);
+    expect(await bottoms()).toEqual([560, 20]);
+    await act("showDrawer", "GrokDrawer", true);
+    await untilShown("GrokDrawer", true);
+    expect(await bottoms()).toEqual([560, 20]);
+  });
+
+  test("follows a change in the page's layout that leaves its size alone", async () => {
+    page = await harness.open("/home");
+    await act("setDrawer", "GrokDrawer", true);
+    expect(await bottoms()).toEqual([12, 12]);
+    await page.setViewportSize({ width: 900, height: 700 });
+    await page.waitForFunction(() => innerWidth === 900);
+    expect(await bottoms()).toEqual([12, 12]);
+    await page.keyboard.press("z");
+    await waitForZen(page, false);
+    expect(await bottoms()).toEqual([97, 12]);
+  });
+
+  test("is painted only in its final place as it opens, over an open Chat window too", async () => {
+    page = await harness.open("/home");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const open = placesPaintedAfter('setDrawer("GrokDrawer", true)');
+    expect(Places.parse(await page.evaluate(open))).toEqual([12]);
+    await act("setDrawer", "chat-drawer-root", true);
+    await bottoms();
+    expect(Places.parse(await page.evaluate(open))).toEqual([20]);
   });
 });
 

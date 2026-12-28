@@ -59,7 +59,6 @@ What it hides:
 • The left navigation and the right sidebar
 • Pinned lists and communities on the home page, leaving For you and Following
 • The Grok and Chat buttons in the bottom-right corner, but never a window you have open
-• The Grok icon on each post
 
 Keyboard shortcuts:
 • z turns zen mode on or off
@@ -86,7 +85,7 @@ Not affiliated with, endorsed by, or sponsored by X Corp.
 **Single purpose:**
 
 ```text
-Hides the sidebars, pinned tabs, floating buttons and Grok icons on X so that only the timeline shows, with a button and keyboard shortcuts to control that view.
+Hides the sidebars, pinned tabs and floating buttons on X so that only the timeline shows, with a button and keyboard shortcuts to control that view.
 ```
 
 **`storage` justification:**

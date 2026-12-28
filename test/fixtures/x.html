@@ -2,34 +2,62 @@
 <!--
   A stand-in for x.com, reduced to the structure the extension hooks into. The shape mirrors
   the live x.com/home DOM captured on 2026-11-06 (data-testids, the tab strip nesting, the
-  Manage timelines button's position beside the tab nav). `bun run smoke:live` checks the
-  real site against the same expectations. The posts' buttons and the drawers' insides follow
-  public descriptions of the page, not a capture.
+  Manage timelines button's position beside the tab nav), and its Grok and Chat drawers as
+  measured on 2026-12-28. `bun run smoke:live` checks the real site against the same expectations.
 -->
 <html lang="en" dir="ltr" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <title>X</title>
     <style>
-      .post-header {
-        display: flex;
-        gap: 8px;
+      .drawers {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+      }
+      .drawer-slot {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        transition: transform 200ms;
       }
       .drawer {
-        position: fixed;
-        right: 20px;
-        bottom: 90px;
+        position: relative;
+        width: 350px;
+        height: 55px;
+        margin: 0 20px 12px auto;
       }
-      [data-testid="chat-drawer-root"] {
-        bottom: 20px;
+      /* A drawer that has been opened keeps the wider margin once closed. */
+      .drawer.opened {
+        margin-bottom: 20px;
       }
-      .drawer > div {
-        width: 54px;
-        height: 54px;
+      .drawer.open {
+        height: 528px;
       }
-      .drawer > div.open {
-        width: 380px;
-        height: 200px;
+      .drawer > * {
+        position: absolute;
+        right: 0;
+        width: 55px;
+        height: 100%;
+      }
+      .drawer.open > * {
+        width: 100%;
+        background: #cde;
+      }
+      .drawer.open [data-testid="GrokDrawerHeader"] {
+        position: absolute;
+        width: 100%;
+        height: 55px;
+        background: #9bd;
+      }
+      .drawer input {
+        margin-top: 70px;
+      }
+      @media (max-width: 1000px) {
+        [data-testid="GrokDrawer"].opened {
+          margin-bottom: 30px;
+        }
       }
     </style>
   </head>
@@ -68,52 +96,13 @@
               <div data-testid="videoComponent"><button id="video" type="button">Play</button></div>
             </div>
           </article>
-          <article data-testid="tweet" id="icon-by-label">
-            <div class="post-header">
-              <button type="button">Subscribe</button>
-              <div><button type="button" aria-label="Grok actions">G</button></div>
-              <button type="button" data-testid="caret">…</button>
-            </div>
-          </article>
-          <article data-testid="tweet" id="icon-by-name">
-            <div class="post-header">
-              <button type="button">Subscribe</button>
-              <div>
-                <button type="button" aria-label="Acciones de Grok">
-                  <div><svg data-icon="icon-logo-grok" width="20" height="20"></svg></div>
-                </button>
-              </div>
-              <button type="button" data-testid="caret">…</button>
-            </div>
-          </article>
-          <article data-testid="tweet" id="icon-by-outline">
-            <div class="post-header">
-              <button type="button">Subscribe</button>
-              <div>
-                <button type="button" aria-label="Acciones de Grok">
-                  <div>
-                    <svg viewBox="0 0 33 32" width="20" height="20">
-                      <path d="M12.745 20.54l9-6" />
-                    </svg>
-                  </div>
-                </button>
-              </div>
-              <button type="button" data-testid="caret">…</button>
-            </div>
-            <div>
-              <button type="button">
-                <svg data-icon="icon-logo-grok" viewBox="0 0 33 32" width="16" height="16">
-                  <path d="M12.745 20.54l9-6" />
-                </svg>
-                <span>Show original</span>
-              </button>
-            </div>
-            <div>
-              <button type="button">
-                <svg width="16" height="16"><path d="M1.751 10l8-8" /></svg>
-                Reply
-              </button>
-            </div>
+          <article data-testid="tweet" id="post">
+            <button type="button">Subscribe</button>
+            <button type="button" aria-label="Grok actions">
+              <svg data-icon="icon-logo-grok" width="20" height="20"></svg>
+            </button>
+            <button type="button" data-testid="caret">…</button>
+            <button type="button">Reply</button>
           </article>
           <a id="to-profile" href="/someone">Profile</a>
           <a id="to-home" href="/home">Home</a>
@@ -126,8 +115,10 @@
           <section id="trends">What's happening</section>
         </div>
       </main>
-      <div class="drawer" data-testid="GrokDrawer"></div>
-      <div class="drawer" data-testid="chat-drawer-root"></div>
+      <div class="drawers">
+        <div class="drawer-slot" id="grok-slot"></div>
+        <div class="drawer-slot" id="chat-slot"></div>
+      </div>
     </div>
     <script>
       // Page-world behavior of X that the extension depends on: tabs select on click, and
@@ -165,23 +156,48 @@
           renderTabs();
         });
       }
-      // The drawers: a round launcher until opened, then a window with a text box.
-      const drawerBodies = { GrokDrawer: "GrokDrawerHeader", "chat-drawer-root": "chat-drawer-main" };
-      window.setDrawer = (drawer, open) => {
-        const body = document.querySelector(`[data-testid="${drawer}"] > div`);
-        body.className = open ? "open" : "";
-        body.innerHTML = open ? "<input />" : '<button type="button">Open</button>';
+      // The drawers: a round launcher until opened, then a window with a text box. The Grok drawer
+      // sits on top of the Chat drawer, sliding as its height changes. Twitter mounts a drawer again
+      // when it is first opened, and opens one at a time, closing the other.
+      const drawers = {
+        GrokDrawer: {
+          slot: document.getElementById("grok-slot"),
+          launcher: '<button type="button" data-testid="GrokDrawerHeader">Grok</button>',
+          window: '<div><div data-testid="GrokDrawerHeader"></div><input /></div>',
+        },
+        "chat-drawer-root": {
+          slot: document.getElementById("chat-slot"),
+          launcher: '<button type="button" data-testid="chat-drawer-main">Chat</button>',
+          window: '<div data-testid="chat-drawer-main"><input /></div>',
+        },
       };
-      window.unmountDrawer = (drawer) => {
-        document.querySelector(`[data-testid="${drawer}"]`).replaceChildren();
+      window.unmountDrawer = (id) => drawers[id].slot.replaceChildren();
+      window.mountDrawer = (id, open) => {
+        const root = document.createElement("div");
+        root.className = open ? "drawer opened" : "drawer";
+        root.dataset.testid = id;
+        root.style.transition = "all 200ms";
+        drawers[id].slot.replaceChildren(root);
+        window.showDrawer(id, open);
       };
-      window.mountDrawer = (drawer, open) => {
-        const body = document.createElement("div");
-        body.dataset.testid = drawerBodies[drawer];
-        document.querySelector(`[data-testid="${drawer}"]`).replaceChildren(body);
-        window.setDrawer(drawer, open);
+      window.showDrawer = (id, open) => {
+        const root = drawers[id].slot.firstElementChild;
+        root.innerHTML = drawers[id][open ? "window" : "launcher"];
+        root.getBoundingClientRect();
+        root.classList.toggle("open", open);
       };
-      for (const drawer of Object.keys(drawerBodies)) window.mountDrawer(drawer, false);
+      window.setDrawer = (id, open) => {
+        const isFirstOpening = open && !drawers[id].slot.querySelector(".opened");
+        (isFirstOpening ? window.mountDrawer : window.showDrawer)(id, open);
+        const other = Object.keys(drawers).find((each) => each !== id);
+        if (open && drawers[other].slot.querySelector(".open")) window.showDrawer(other, false);
+      };
+      for (const id of Object.keys(drawers)) window.mountDrawer(id, false);
+      const chatSlot = drawers["chat-drawer-root"].slot;
+      new ResizeObserver(() => {
+        const raise = `translateY(${-chatSlot.getBoundingClientRect().height}px)`;
+        drawers.GrokDrawer.slot.style.transform = raise;
+      }).observe(chatSlot);
       // Records keys that reach the page, to check what the extension swallows.
       window.pageKeys = [];
       document.addEventListener("keydown", (event) => window.pageKeys.push(event.key));

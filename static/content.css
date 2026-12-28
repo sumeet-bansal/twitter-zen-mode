@@ -53,20 +53,29 @@ html[data-xzen][data-xzen-home]
 }
 
 /*
- * The Grok icon on each post. Its label is translated, so the logo identifies it too, by icon name
- * or by where its outline starts. A button with a span holds text beside the logo, such as a
- * translation notice, and stays. The box around a lone icon goes with it, so that no gap stays
- * beside the menu button.
+ * An open drawer moves down into the space of a hidden launcher beneath it, by the distance
+ * src/content/drawers.ts measures.
  */
-html[data-xzen] article button[aria-label="Grok actions"],
-html[data-xzen] article button:not(:has(span)):has(svg[data-icon="icon-logo-grok"]),
-html[data-xzen] article button:not(:has(span)):has(svg path[d^="M12.745 20.54"]),
-html[data-xzen] article div:has(> button[aria-label="Grok actions"]:only-child),
-html[data-xzen]
-  article
-  div:not(:has(span)):has(> button:only-child svg[data-icon="icon-logo-grok"]),
-html[data-xzen] article div:not(:has(span)):has(> button:only-child svg path[d^="M12.745 20.54"]) {
-  display: none;
+html[data-xzen][data-xzen-grok-open] [data-testid="GrokDrawer"] {
+  translate: 0 var(--xzen-grok-drop, 0);
+}
+
+html[data-xzen][data-xzen-chat-open] [data-testid="chat-drawer-root"] {
+  translate: 0 var(--xzen-chat-drop, 0);
+}
+
+/*
+ * Twitter animates every property of a drawer. In zen mode an open one keeps the change in height,
+ * and takes its new place at once.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-xzen][data-xzen-grok-open] [data-testid="GrokDrawer"],
+  html[data-xzen][data-xzen-chat-open] [data-testid="chat-drawer-root"] {
+    transition:
+      height 200ms ease,
+      opacity 180ms ease,
+      visibility 0s !important;
+  }
 }
 
 /* The tree toggle. X sets data-theme on <html>: light, dim, or dark. */

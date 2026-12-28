@@ -11,8 +11,7 @@ With zen mode on:
 - The home timeline keeps For you and Following, and hides the pinned lists and communities after
   them (NFL, NBA, ...) and the Manage timelines (+) button.
 - The Grok and Chat buttons in the bottom right are hidden. A Grok or Chat window that is open stays
-  visible until it is closed.
-- The Grok icon on each post is hidden.
+  visible until it is closed, and an open Grok window moves down to where the Chat button was.
 
 Hidden controls cannot be clicked or reached with the Tab key. Turning zen mode off brings all of it
 back.
